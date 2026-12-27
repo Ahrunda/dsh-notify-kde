@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "KDE Notify",
+    "description": "KDE desktop notification plus a KDE Connect phone ping when a turn finishes, a question waits, or approval is needed. Click the notification to return to the session; the session you are already viewing is not interrupted."
+  }
+}

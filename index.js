@@ -42,39 +42,45 @@ export const inject = ['sessions'];
  */
 export async function countRunningSubagents(ctx, sessionId) {
   const agents = ctx.get('agents', false);
-  if (agents === undefined || typeof agents.get !== 'function') return 0;
-  const owner = agents.get(sessionId);
-  if (owner === undefined) return 0;
-
   const subagents = ctx.get('subagents', false);
-  let ids = [];
-  let listed = false;
+
+  const countLive = (ids) => {
+    if (agents === undefined || typeof agents.get !== 'function') return 0;
+    let running = 0;
+    for (const id of ids) {
+      const agent = agents.get(id);
+      if (agent !== undefined && agent.status === 'running') running++;
+    }
+    return running;
+  };
+
+  // DSH 0.4: descendant rows carry `activity` ('running' | 'inactive'), so the
+  // live agent registry is not needed and its old `isOwnedBy` helper is gone.
+  // Older hosts list the same rows without `activity`; count via the registry.
   if (subagents !== undefined && typeof subagents.listDescendants === 'function') {
     try {
       const rows = await subagents.listDescendants(sessionId);
-      ids = rows
-        .filter((row) => row?.kind === undefined || row.kind === 'child')
-        .map((row) => row.id)
-        .filter((id) => typeof id === 'string' && id !== sessionId);
-      listed = true;
+      const children = rows.filter((row) => (row?.kind === undefined || row.kind === 'child')
+        && typeof row.id === 'string' && row.id !== sessionId);
+      if (children.some((row) => typeof row.activity === 'string')) {
+        return children.filter((row) => row.activity === 'running').length;
+      }
+      return countLive(children.map((row) => row.id));
     } catch {
       // Listing unavailable: fall back to the live registry below.
     }
   }
-  if (!listed) {
-    if (typeof agents.list !== 'function' || typeof agents.isOwnedBy !== 'function') return 0;
-    ids = agents
-      .list()
-      .filter((candidate) => candidate !== owner && agents.isOwnedBy(candidate.id, owner))
-      .map((candidate) => candidate.id);
-  }
 
-  let running = 0;
-  for (const id of ids) {
-    const agent = agents.get(id);
-    if (agent !== undefined && agent.status === 'running') running++;
+  if (agents !== undefined && typeof agents.get === 'function'
+    && typeof agents.list === 'function' && typeof agents.isOwnedBy === 'function') {
+    const owner = agents.get(sessionId);
+    if (owner !== undefined) {
+      return countLive(agents.list()
+        .filter((candidate) => candidate !== owner && agents.isOwnedBy(candidate.id, owner))
+        .map((candidate) => candidate.id));
+    }
   }
-  return running;
+  return 0;
 }
 
 /**
@@ -163,7 +169,7 @@ export function apply(ctx, config = {}) {
         const focusText = focus.length === 0
           ? 'focus: 还没有收到浏览器的聚焦上报'
           : focus.map((entry) => {
-            const id = entry.sessionId ? entry.sessionId.slice(0, 8) : '(none)';
+            const id = entry.sessionId ? entry.sessionId.replace(/^session-/, '').slice(0, 8) : '(none)';
             const state = `${entry.focused ? '聚焦' : '未聚焦'}/${entry.visible ? '可见' : '隐藏'}`;
             return `focus: ${id} ${state}，${(entry.ageMs / 1000).toFixed(1)}s 前${entry.fresh ? '' : '（已过期，不抑制）'}`;
           }).join('\n');

@@ -100,3 +100,38 @@ test('apply registers the open-session handoff routes', () => {
     '/api/dsh-notify-kde/result',
   ]);
 });
+
+test('countRunningSubagents reads DSH 0.4 descendant activity without the agent registry', async () => {
+  const ctx = {
+    get(name) {
+      if (name !== 'subagents') return undefined;
+      return {
+        async listDescendants(root) {
+          assert.equal(root, 's1');
+          return [
+            { kind: 'child', id: 'c1', activity: 'running', hasChildren: false },
+            { kind: 'child', id: 'c2', activity: 'inactive', hasChildren: false },
+            { kind: 'diagnostic', id: 'c3', reason: 'unavailable' },
+          ];
+        },
+      };
+    },
+  };
+  assert.equal(await countRunningSubagents(ctx, 's1'), 1);
+});
+
+test('countRunningSubagents falls back to the live registry for rows without activity', async () => {
+  const status = { c1: 'running', c2: 'idle' };
+  const ctx = {
+    get(name) {
+      if (name === 'subagents') {
+        return { async listDescendants() { return [{ kind: 'child', id: 'c1' }, { kind: 'child', id: 'c2' }]; } };
+      }
+      if (name === 'agents') {
+        return { get(id) { return { id, status: status[id] } } };
+      }
+      return undefined;
+    },
+  };
+  assert.equal(await countRunningSubagents(ctx, 's1'), 1);
+});

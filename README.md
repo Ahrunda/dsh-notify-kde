@@ -35,6 +35,11 @@ DSH 需要你的时候，弹一条 **KDE 桌面通知**，同时通过 **KDE Con
 
 ## 安装
 
+### 版本兼容
+
+- 本版本（v0.3.0）面向 **DSH 0.4.0-alpha.1**（`engines.dsh: ^0.4.0-alpha.1`，安装与启动时会被校验）。
+- 仍在用 DSH 0.2.x / 0.3.x 的话请停留 v0.2.6。
+
 ### 从 GitHub（无需 npm 账号）
 
 ```sh
@@ -67,7 +72,7 @@ dsh plugin --profile web add dsh-notify-kde
 
 1. 打开 DSH 侧栏 **插件** → **安装**。
 2. 在安装输入框里填本目录的绝对路径（例如 `/path/to/DSHPlugin`）；
-   如果输入框只收文件，就填打包生成的 `dsh-notify-kde-0.2.4.tgz`。
+   如果输入框只收文件，就填打包生成的 `dsh-notify-kde-0.3.0.tgz`。
 3. 安装后确认 `notify-kde` 是启用状态，然后**重启 DSH**。
 4. 发 `/notify-kde test` 验证。
 

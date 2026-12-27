@@ -185,3 +185,23 @@ test('polling pauses while the page is hidden and resumes on visibilitychange', 
   await new Promise(setImmediate);
   assert.equal(polling(), 1);
 });
+
+test('reports the persisted selection when the workspace handle no longer exposes it', async () => {
+  const { exported, calls, window } = loadClient({ sessionId: null });
+  window.localStorage = {
+    getItem(key) {
+      return key === 'dsh.sessions.current' ? JSON.stringify({ sessionId: 's-persisted' }) : null;
+    },
+    setItem() {},
+  };
+  exported.apply({
+    get(name) {
+      return name === 'uiWorkspace' ? { openSession() {} } : undefined;
+    },
+    effect(factory) { factory(); },
+  });
+  await new Promise(setImmediate);
+  const focus = calls.map(([url]) => url).find((url) => url.startsWith('/api/dsh-notify-kde/focus?'));
+  assert.ok(focus);
+  assert.equal(new URL(focus, 'http://x').searchParams.get('session'), 's-persisted');
+});

@@ -84,7 +84,7 @@ cat "$SM/notify-kde.log"   # 应出现 desktop: sent (id N)
 
 ## 测试纪律
 
-- `node --test`（当前 52 条）。纯函数、notifier 决策表、入口接线都要有测试。
+- `node --test`（当前 56 条）。纯函数、notifier 决策表、入口接线都要有测试。
 - 每个修过的 bug 留一条**区分性断言**：bug 回来测试就红。
 - 真机链路用 `node tools/smoke.mjs --no-phone` / `--no-desktop` 分别验证，
   不要把“单测过”当成“通知真的弹了”。
@@ -106,6 +106,15 @@ cat "$SM/notify-kde.log"   # 应出现 desktop: sent (id N)
 - 在DSH原样Electron44.7.0、独立Xvfb、关闭GPU、renderer软上限1024的对照中：旧客户端1000次心跳后FD从31增到1024；修复版2500次维持约32。字体fallback等待是耗尽后的症状之一，不能仅凭栈把根因归到字体服务。
 - 证据/复现实验在 `~/Project/dsh-freeze-probe/evidence/20261111/freeze-142256/` 和 `~/Project/dsh-freeze-probe/repro/unread-response/`。补丁前备份在 `.tmp/fd-bodyfix-backup-20261111/`；恢复客户端用备份中的 `lib/client.js` 覆盖同名文件，完整重启DSH加载。
 - 0.2.5 起再加一层：心跳类路由与空闲的 `/pending` 回 204（`writeEmpty`），浏览器端不产生 Response body；每个状态请求带 `AbortSignal.timeout(5000)`；页面 `visibilityState === 'hidden'` 时暂停 pending 轮询（`visibilitychange` 立刻恢复）；`navigating` 在 `finally` 里复位，导航抛错不会永久卡住点击跳转。新增三条区分性测试（204 不解析/不导航、隐藏暂停、请求带 5s deadline）。
+
+## 2026-12-28：DSH 0.4.0-alpha.1 适配
+
+- 运行版本 0.4.0-alpha.1（桌面 asar 建于 2026-12-26）。`engines.dsh` 必须在**顶层** `engines`（不是 `dsh.engines`），且 `>=0.2.1-rc.2` 这类范围**不接受** prerelease `0.4.0-alpha.1`；现声明 `^0.4.0-alpha.1`。旧的 `dsh.inventory` / `dsh.compatibility` 在 0.4 不被读取：显示元数据改为 `locale/en.json` + `locale/zh.json` 的 `meta.title/description`（导出 `./locale/*.json`），图标用 `package.json.icon`（或导出 `./icon`）；加 `dsh.manifestVersion: 1`。
+- 会话事件仍兼容：`session/event` / `session/disposed` 签名不变；`turn/end.reason.kind` 在 0.4 新增 `interrupted`（崩溃恢复时补记）与 `forked`（分叉种子），`completed/aborted/blocked/error/max-tokens` 不变；`approval/asked|decided`、`tool/call`（`name`/`arguments`/`callId`）、`tool/result.message.toolCallId`、`user/message.source.kind==='user'`、`session/title`（`data.title`）都在。`interrupted` 仍按“停下来了”提醒（原有测试明确要求）。
+- `SessionHeader` 0.4 不再有 `title`（标题只来自 `session/title` 事件）；`cwd/origin/parentSession/agentPreset` 仍在。`Session.snapshotEvents()` 仍在；`session.events` / `sessions.open` 已无。
+- `subagents.listDescendants(root)` 在 0.4 返回行带 `activity: 'running' | 'inactive'`，`agents.isOwnedBy` 已移除；计数优先用 `activity`，老主机回退 `agents.get().status`。
+- 客户端：`uiWorkspace.openSession/openWorkspace`、`sessions.list.getSnapshot().byId`、`workspaces.list.getSnapshot().items` 都在；`uiWorkspace.selection` 在 0.4 是私有字段（运行时仍在，focus 上报依赖它），新增回退读 `localStorage['dsh.sessions.current']`（值为 `{"sessionId":"..."}`）。
+- 测试 52 → 56：+`session/title` 标题、+0.4 子代理 `activity`、+老格式回退、+持久化选区回退。
 
 ## 已知未做
 

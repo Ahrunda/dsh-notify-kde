@@ -1,19 +1,23 @@
 {
   "name": "dsh-notify-kde",
-  "version": "0.2.6",
+  "version": "0.3.0",
   "description": "KDE desktop notification plus a KDE Connect phone ping when DSH needs you; click the notification to return to the session.",
+  "icon": "assets/icon.png",
   "type": "module",
   "main": "index.js",
   "exports": {
     ".": "./index.js",
     "./client": "./lib/client.js",
     "./format": "./lib/format.js",
+    "./icon": "./assets/icon.png",
+    "./locale/*.json": "./locale/*.json",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "lib",
     "assets",
+    "locale",
     "cordis.patch.yml",
     "tools",
     "README.md",
@@ -29,26 +33,9 @@
     "notify-send"
   ],
   "dsh": {
+    "manifestVersion": 1,
     "bundle": {
       "patch": "./cordis.patch.yml"
-    },
-    "engines": {
-      "dsh": ">=0.2.1-rc.2"
-    },
-    "compatibility": {
-      "dshReleases": {
-        "0.2.1-rc.2": "compatible"
-      }
-    },
-    "inventory": {
-      "title": {
-        "zh": "KDE 通知",
-        "en": "KDE Notify"
-      },
-      "description": {
-        "zh": "桌面通知 + KDE Connect 手机推送：跑完、等你回答、等你批准时提醒。",
-        "en": "Desktop notifications plus a KDE Connect phone ping when a turn finishes, a question waits, or approval is needed."
-      }
     },
     "client": {
       "platform": "web",
@@ -58,7 +45,8 @@
     }
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22",
+    "dsh": "^0.4.0-alpha.1"
   },
   "scripts": {
     "test": "node --test",

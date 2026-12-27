@@ -379,3 +379,20 @@ test('the focused session stays silent, while an unfocused one alerts', async ()
   await wait();
   assert.equal(notifyCalls(unfocusedRun.calls).length, 1);
 });
+
+test('the title is read from a session/title event when the header has none (DSH 0.4)', async () => {
+  const events = [{ type: 'session/title', data: { title: '通知插件升级', messageSeqs: [], source: { kind: 'user' } } }];
+  const fake = createRun();
+  const { notifier, clock } = makeNotifier({ run: fake.run });
+  const s = session(events);
+
+  notifier.onSessionEvent(s, { type: 'turn/start', data: { turn: 1 } });
+  clock.now = 5000;
+  notifier.onSessionEvent(s, { type: 'turn/end', data: { turn: 1, reason: { kind: 'completed' } } });
+  await wait();
+
+  const sent = notifyCalls(fake.calls);
+  assert.equal(sent.length, 1);
+  const [title] = sent[0].args.slice(sent[0].args.indexOf('--') + 1);
+  assert.equal(title, 'DSH · demo · 通知插件升级');
+});
